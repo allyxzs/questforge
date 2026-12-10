@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuestForge — Editor de missões e quests para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  :root{--bg:#1b1420;--panel:#2a2033;--panel2:#332840;--line:#4a3a5c;--txt:#f2eaf6;--mut:#b9a8c9;--acc:#ff5c8a;--acc2:#2dd4ff;--ok:#3ddc97;--warn:#ffd23f;--bad:#ff6b6b}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{max-width:1180px;margin:0 auto;padding:18px 16px 6px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header canvas{width:64px;height:64px;image-rendering:pixelated;border-radius:12px;background:#241a2e;border:2px solid var(--line)}
+  header h1{margin:0;font-size:30px} header h1 b{color:var(--acc)}
+  header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+  .spacer{flex:1}
+  main{max-width:1180px;margin:0 auto;padding:10px 16px 40px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+  button{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700;cursor:pointer}
+  button.ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  button.small{padding:5px 9px;font-size:12px;border-radius:8px}
+  button.danger{background:#5c2430;color:#ffb3c0}
+  button:disabled{opacity:.45;cursor:default}
+  input,select,textarea{background:#1e1626;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:14px;font-family:inherit}
+  textarea{width:100%;min-height:64px;resize:vertical}
+  label{font-size:12px;color:var(--mut);display:block;margin:10px 0 4px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}
+  .grid-play{grid-template-columns:340px 1fr}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}.grid-play{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card h2{margin:0 0 8px;font-size:17px}
+  .card h3{margin:14px 0 6px;font-size:14px;color:var(--mut)}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+  .stat b{display:block;font-size:18px;color:var(--acc2)}
+  .quest{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;background:var(--panel2);cursor:pointer}
+  .quest.sel{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+  .quest.locked{opacity:.65}
+  .quest .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:20px;background:#1e1626;border:1px solid var(--line)}
+  .quest .tag.coletar{color:var(--ok)} .quest .tag.derrotar{color:var(--bad)} .quest .tag.falar{color:var(--acc2)}
+  .quest .tag.explorar{color:var(--warn)} .quest .tag.entregar{color:#c792ea}
+  .quest .tag.st-disponivel{color:var(--ok)} .quest .tag.st-bloqueada{color:var(--bad)}
+  .quest .tag.st-andamento{color:var(--acc2)} .quest .tag.st-concluida{color:var(--warn)}
+  .quest .txt{font-size:13px;margin:6px 0;color:var(--txt)}
+  .quest .meta{font-size:12px;color:var(--mut)}
+  .quest .prog{height:8px;border-radius:6px;background:#1e1626;margin-top:8px;overflow:hidden}
+  .quest .prog i{display:block;height:100%;background:var(--ok);border-radius:6px}
+  .warn-badge{color:var(--warn);font-size:12px;font-weight:700}
+  .warnbox{background:#3d2f1a;border:1px solid var(--warn);border-radius:11px;padding:10px 12px;margin:8px 0;font-size:13px;color:#ffe9a8}
+  .warnbox.bad{background:#3d1a1a;border-color:var(--bad);color:#ffc4c4}
+  .chainrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--panel2);font-size:13px}
+  .chainrow .arrow{color:var(--acc2);font-weight:800}
+  .kbd{background:#1e1626;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 6px;font-size:12px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:600px){.row2{grid-template-columns:1fr}}
+  /* Modo Jogar */
+  #playView{display:none}
+  .stage{max-width:760px;margin:0 auto;background:linear-gradient(180deg,#2c1e3a,#1d1426);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .who{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+  .who canvas{width:96px;height:96px;image-rendering:pixelated;border-radius:12px;background:#241a2e;border:2px solid var(--line)}
+  .who .name{font-size:20px;font-weight:800}
+  .who .expr{font-size:13px;color:var(--mut)}
+  .bigbar{height:22px;border-radius:12px;background:#1e1626;border:1px solid var(--line);overflow:hidden;cursor:pointer;margin:12px 0}
+  .bigbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc2),var(--ok));border-radius:12px}
+  .rewardbox{text-align:center;padding:14px;border:2px solid var(--ok);border-radius:14px;background:#1d2e26;margin-top:12px}
+  .rewardbox .big{font-size:24px;font-weight:800;color:var(--ok)}
+  .playquest{border:1px solid var(--line);border-radius:11px;padding:10px;margin:8px 0;background:var(--panel2);cursor:pointer}
+  .playquest.sel{border-color:var(--acc2);box-shadow:0 0 0 1px var(--acc2)}
+  .playquest.locked{opacity:.6;cursor:not-allowed}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#332840;border:1px solid var(--line);color:var(--txt);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{max-width:1180px;margin:0 auto;padding:0 16px 30px;color:var(--mut);font-size:13px;text-align:center}
+  footer a{color:var(--acc2)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" title="Lia"></canvas>
+  <div>
+    <h1>Quest<b>Forge</b></h1>
+    <p>Editor de missões e quests para jogos — crie cadeias de quests, simule o progresso e entregue as recompensas.</p>
+  </div>
+  <div class="spacer"></div>
+  <div class="bar" style="margin:0">
+    <button id="btnPlayTop">▶ Jogar / Simular</button>
+    <button id="btnEditorTop" class="ghost hidden">✏️ Voltar ao editor</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ EDITOR ============ -->
+  <div id="editorView">
+    <div class="bar">
+      <label style="margin:0">Conjunto:</label>
+      <select id="setSelect" style="min-width:220px"></select>
+      <button id="btnNewSet" class="ghost">＋ Novo conjunto</button>
+      <button id="btnDupSet" class="ghost">⧉ Duplicar</button>
+      <button id="btnDelSet" class="ghost danger">🗑 Excluir conjunto</button>
+      <span class="spacer"></span>
+      <button id="btnExportJson" class="ghost">⬇ Exportar JSON</button>
+      <button id="btnImportJson" class="ghost">⬆ Importar JSON</button>
+      <input type="file" id="fileImport" accept=".json,application/json" class="hidden">
+    </div>
+
+    <div class="stats" id="stats"></div>
+    <div id="chainWarnings"></div>
+
+    <div class="grid">
+      <!-- Lista de quests -->
+      <section class="card">
+        <h2>🗺️ Quests do conjunto</h2>
+        <div class="bar" style="margin:0 0 6px;gap:6px">
+          <select id="filterStatus" title="Filtrar por status">
+            <option value="">Todos os status</option>
+            <option value="disponivel">Disponível</option>
+            <option value="bloqueada">Bloqueada</option>
+            <option value="andamento">Em andamento</option>
+            <option value="concluida">Concluída</option>
+          </select>
+          <select id="filterType" title="Filtrar por tipo">
+            <option value="">Todos os tipos</option>
+            <option value="coletar">Coletar item</option>
+            <option value="derrotar">Derrotar inimigos</option>
+            <option value="falar">Falar com NPC</option>
+            <option value="explorar">Explorar lugar</option>
+            <option value="entregar">Entregar item</option>
+          </select>
+        </div>
+        <div class="bar" style="margin:0 0 6px">
+          <button id="btnAddQuest" class="small">＋ Nova quest</button>
+          <button id="btnDupQuest" class="small ghost">⧉ Duplicar quest</button>
+        </div>
+        <p style="font-size:12px;color:var(--mut);margin:4px 0">Clique numa quest para editar. <span class="warn-badge">⚠</span> marca quest órfã ou em ciclo.</p>
+        <div id="questList"></div>
+      </section>
+
+      <!-- Editor da quest -->
+      <section class="card">
+        <h2>✏️ Editar quest <span id="editQuestId" style="color:var(--acc2)"></span></h2>
+        <div id="questEditor">
+          <label>Nome da quest</label>
+          <input id="fName" style="width:100%" placeholder="Ex.: Colher sementes brilhantes">
+          <label>Descrição</label>
+          <textarea id="fDesc" placeholder="O que o jogador precisa fazer e por quê..."></textarea>
+          <div class="row2">
+            <div>
+              <label>Quem entrega (NPC)</label>
+              <select id="fNpc" style="width:100%"></select>
+            </div>
+            <div>
+              <label>Dificuldade</label>
+              <select id="fDiff" style="width:100%">
+                <option value="facil">🌱 Fácil</option>
+                <option value="media">⚔️ Média</option>
+                <option value="dificil">🔥 Difícil</option>
+                <option value="epica">👑 Épica</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Tipo de objetivo</label>
+              <select id="fType" style="width:100%">
+                <option value="coletar">🧺 Coletar item</option>
+                <option value="derrotar">⚔️ Derrotar inimigos</option>
+                <option value="falar">💬 Falar com NPC</option>
+                <option value="explorar">🧭 Explorar lugar</option>
+                <option value="entregar">📦 Entregar item</option>
+              </select>
+            </div>
+            <div>
+              <label>Quantidade / meta</label>
+              <input id="fGoal" type="number" min="1" max="999" value="5" style="width:100%">
+            </div>
+          </div>
+          <h3>🎁 Recompensas</h3>
+          <div class="row2">
+            <div><label>XP</label><input id="fXp" type="number" min="0" max="99999" value="50" style="width:100%"></div>
+            <div><label>Ouro</label><input id="fGold" type="number" min="0" max="99999" value="20" style="width:100%"></div>
+          </div>
+          <div class="row2">
+            <div><label>Item (opcional)</label><input id="fItem" style="width:100%" placeholder="Ex.: Poção pequena"></div>
+            <div><label>Desbloqueio (opcional)</label><input id="fUnlock" style="width:100%" placeholder="Ex.: Jardim da Vila"></div>
+          </div>
+          <label>Pré-requisito — esta quest só desbloqueia quando a quest abaixo for concluída</label>
+          <select id="fPrereq" style="width:100%"></select>
+          <div class="bar">
+            <button id="btnDelQuest" class="danger">🗑 Excluir quest</button>
+            <span style="font-size:12px;color:var(--mut)">As mudanças são salvas na hora (autosave).</span>
+          </div>
+        </div>
+        <p id="noQuestMsg" class="hidden" style="color:var(--mut)">Nenhuma quest selecionada. Crie uma quest ou clique numa quest da lista.</p>
+      </section>
+    </div>
+
+    <section class="card" id="chainCard" style="margin-top:14px">
+      <p style="font-size:13px;color:var(--mut);margin:4px 0">Quem desbloqueia quem. Uma quest com pré-requisito só fica disponível quando a quest anterior é concluída.</p>
+      <div id="chainList"></div>
+    </section>
+
+    <section class="card" id="libCard" style="margin-top:14px">
+      <p style="font-size:13px;color:var(--mut);margin:4px 0">Salve o conjunto atual com um nome para guardar várias listas de quests no navegador.</p>
+      <div class="bar" style="margin:0">
+        <input id="libName" placeholder="Nome para salvar na biblioteca" style="flex:1;min-width:180px">
+        <button id="btnSaveLib" class="ghost">💾 Salvar na biblioteca</button>
+      </div>
+      <ul id="libList" style="padding-left:20px;font-size:14px"></ul>
+    </section>
+
+    <section class="card" style="margin-top:14px">
+      <h2>🎭 Personagens</h2>
+      <p style="font-size:13px;color:var(--mut);margin:4px 0">Lia, Yume, Tatsuya, Lari e o Narrador — retratos desenhados por código no estilo pixel art da Lia.</p>
+      <div id="charGallery" style="display:flex;gap:14px;flex-wrap:wrap"></div>
+    </section>
+  </div>
+
+  <!-- ============ MODO JOGAR / SIMULAÇÃO ============ -->
+  <div id="playView">
+    <div class="bar">
+      <button id="btnBackEditor" class="ghost">← Voltar ao editor</button>
+      <button id="btnResetPlay" class="ghost">↺ Reiniciar progresso</button>
+      <span style="font-size:13px;color:var(--mut)">Escolha uma quest disponível, avance o objetivo e receba a recompensa.</span>
+    </div>
+    <div class="stats" id="playStats"></div>
+    <div class="grid grid-play">
+      <section class="card">
+        <h2>🗺️ Quests</h2>
+        <div id="playList"></div>
+      </section>
+      <section class="card">
+        <h2>🎮 Simulação</h2>
+        <div id="playPanel"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer>
+  Feito com ♥ e JavaScript puro — suas quests nunca saem do seu navegador.<br>
+  Parte da família Forge, junto com <a href="https://allyxzs.github.io/beatforge/">BeatForge</a> (beat maker), <a href="https://allyxzs.github.io/pixelforge/">PixelForge</a> (pixel art), <a href="https://allyxzs.github.io/paletteforge/">PaletteForge</a> (paletas), <a href="https://allyxzs.github.io/tileforge/">TileForge</a> (mapas em tiles), <a href="https://allyxzs.github.io/sfxforge/">SfxForge</a> (efeitos sonoros), <a href="https://allyxzs.github.io/storyforge/">StoryForge</a> (diálogos) e <a href="https://allyxzs.github.io/animforge/">AnimForge</a> (animações).
+</footer>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Lia — mesma arte do PaletteForge/PixelForge ================= */
+const LIA_COLORS = { H:"#99293f", S:"#eaa886", E:"#2f6fd0", B:"#23232b", W:"#f5f5f5" };
+const LIA_MAP = [
+  "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..",
+  "..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...",
+  "...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..",
+  "..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."
+];
+
+/* ================= Personagens (retratos 16x16 desenhados por código) ================= */
+const CHARS = {
+  lia:      { name:"Lia",      hair:"#99293f", skin:"#eaa886", eye:"#2f6fd0", style:"long"  },
+  yume:     { name:"Yume",     hair:"#f2c94c", skin:"#f7d3a8", eye:"#2e9e5b", style:"twin"  },
+  tatsuya:  { name:"Tatsuya",  hair:"#e8b84b", skin:"#eec39a", eye:"#7a4a21", style:"short" },
+  lari:     { name:"Lari",     hair:"#7b5ea7", skin:"#f0c9a0", eye:"#b3541e", style:"mid"   },
+  narrador: { name:"Narrador", hair:"#3d3d5c", skin:"#2b2b40", eye:"#ffd23f", style:"hood"  },
+};
+function baseMap(style){
+  if(style==="short") return [
+    "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHHSSSSSSHHH..",
+    "..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "...SSSSSSSSSS...","...SSSSSSSSSS...","....SSSSSSSS....","....SSSSSSSS....",
+    ".....SSSSSS.....","......SSSS......","................","................"];
+  if(style==="twin") return [
+    "..HH........HH..","..HHH......HHH..","..HHHHHHHHHHHH..","..HHHHHHHHHHHH..",
+    "..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "..HSSSSSSSSSSH..","...SSSSSSSSSS...","....SSSSSSSS....","................"];
+  if(style==="mid") return [
+    "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHHHHHHHHHHH..",
+    "..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "...SSSSSSSSSS...","....SSSSSSSS....","................","................"];
+  if(style==="hood") return [
+    "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHHHHHHHHHHH..",
+    "..HHHSSSSSSHHH..","..HHSSSSSSSSHH..","..HHSSSSSSSSHH..","..HHSSSSSSSSHH..",
+    "..HHSSSSSSSSHH..","..HHSSSSSSSSHH..","..HHSSSSSSSSHH..","...HHHHHHHHHH...",
+    "....HHHHHHHH....",".....HHHHHH.....","................","................"];
+  return [
+    "....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHHHHHHHHHHH..",
+    "..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..","..HSSSSSSSSSSH..",
+    "..HSSSSSSSSSSH..","...SSSSSSSSSS...","....SSSSSSSS....","................"];
+}
+function drawFace(ctx, charKey){
+  const c = CHARS[charKey] || CHARS.lia;
+  const map = baseMap(c.style).map(r => r.split(""));
+  const px = (x,y,col)=>{ if(map[y] && map[y][x]!==undefined) map[y][x]=col; };
+  [4,5].forEach(x=>{px(x,7,"E");px(x,8,"E");}); [10,11].forEach(x=>{px(x,7,"E");px(x,8,"E");});
+  px(7,12,"M");px(8,12,"M");
+  const cols = { H:c.hair, S:c.skin, E:c.eye, M:"#8a3b4d" };
+  map.forEach((row,y)=>{ row.forEach((ch,x)=>{ const col=cols[ch]; if(col){ ctx.fillStyle=col; ctx.fillRect(x,y,1,1); } }); });
+}
+function drawPortrait(canvas, charKey){
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0,0,16,16);
+  drawFace(ctx, charKey);
+}
+function drawMascot(){
+  const m=document.getElementById("mascot"), ctx=m.getContext("2d");
+  ctx.imageSmoothingEnabled=false;
+  LIA_MAP.forEach((row,y)=>{ for(let x=0;x<16;x++){ const col=LIA_COLORS[row[x]]; if(col){ ctx.fillStyle=col; ctx.fillRect(x,y,1,1); } } });
+}
+
+/* ================= Constantes ================= */
+const TYPES = { coletar:"🧺 Coletar item", derrotar:"⚔️ Derrotar inimigos", falar:"💬 Falar com NPC", explorar:"🧭 Explorar lugar", entregar:"📦 Entregar item" };
+const TYPE_LABEL = { coletar:"Coletar", derrotar:"Derrotar", falar:"Falar", explorar:"Explorar", entregar:"Entregar" };
+const DIFF_LABEL = { facil:"🌱 Fácil", media:"⚔️ Média", dificil:"🔥 Difícil", epica:"👑 Épica" };
+const STATUS_LABEL = { disponivel:"Disponível", bloqueada:"Bloqueada", andamento:"Em andamento", concluida:"Concluída" };
+
+/* ================= Conjunto de exemplo (genérico, NÃO canônico) ================= */
+function exampleSet(){
+  return {
+    app:"questforge", version:"1.0.0",
+    name:"A Semente de Elarien",
+    counter:4,
+    quests:[
+      {id:"q1", name:"Colher sementes brilhantes", desc:"O campo atrás da vila está cheio de sementes que brilham ao sol. Colha 5 para o jardim.",
+       npc:"lia", type:"coletar", goal:5, xp:50, gold:20, item:"", unlock:"", prereq:null, diff:"facil"},
+      {id:"q2", name:"Afastar os besouros do campo", desc:"Uns besouros teimosos apareceram no campo e estão atrapalhando a colheita. Derrote 4 deles.",
+       npc:"yume", type:"derrotar", goal:4, xp:100, gold:40, item:"Poção pequena", unlock:"", prereq:"q1", diff:"media"},
+      {id:"q3", name:"Entregar a semente ao guardião", desc:"Leve uma semente brilhante até o guardião do jardim e mostre que o campo está pronto.",
+       npc:"tatsuya", type:"entregar", goal:1, xp:200, gold:100, item:"", unlock:"Jardim da Vila", prereq:"q2", diff:"dificil"}
+    ],
+    progress:{},   // id -> {done:bool, count:number}
+    totals:{xp:0, gold:0, items:[]}
+  };
+}
+
+/* ================= Estado ================= */
+const LS_SETS="questforge_sets_v1", LS_CUR="questforge_current_v1", LS_LIB="questforge_library_v1";
+let sets = {};
+let currentName = "";
+let selectedId = null;
+let playQuestId = null;
+
+const $ = s => document.querySelector(s);
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+function save(){
+  try{ localStorage.setItem(LS_SETS, JSON.stringify(sets)); localStorage.setItem(LS_CUR, currentName); }catch(e){}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_SETS);
+    if(raw){ sets = JSON.parse(raw); currentName = localStorage.getItem(LS_CUR) || Object.keys(sets)[0]; }
+  }catch(e){ sets={}; }
+  if(!sets || !Object.keys(sets).length){ const ex=exampleSet(); sets={[ex.name]:ex}; currentName=ex.name; }
+  if(!sets[currentName]) currentName=Object.keys(sets)[0];
+  Object.values(sets).forEach(normalizeSet);
+  save();
+}
+function normalizeSet(s){
+  if(!s.progress) s.progress={};
+  if(!s.totals) s.totals={xp:0, gold:0, items:[]};
+  if(!Array.isArray(s.totals.items)) s.totals.items=[];
+  s.quests.forEach(q=>{
+    if(!q.id) q.id="q"+(s.counter++);
+    if(!TYPES[q.type]) q.type="coletar";
+    if(!CHARS[q.npc]) q.npc="lia";
+    if(!DIFF_LABEL[q.diff]) q.diff="facil";
+    q.goal=Math.max(1, Math.min(999, parseInt(q.goal)||1));
+    q.xp=Math.max(0, parseInt(q.xp)||0);
+    q.gold=Math.max(0, parseInt(q.gold)||0);
+    if(!s.progress[q.id]) s.progress[q.id]={done:false, count:0};
+  });
+  return s;
+}
+function set(){ return sets[currentName]; }
+function questById(id){ return set().quests.find(q=>q.id===id); }
+function newQuestId(){ const s=set(); return "q"+(s.counter++); }
+function progOf(id){ const p=set().progress[id]; return p||{done:false,count:0}; }
+
+/* ================= Status, ciclos e órfãs ================= */
+function statusOf(q){
+  const p=progOf(q.id);
+  if(p.done) return "concluida";
+  if(q.prereq){
+    const pre=questById(q.prereq);
+    if(!pre || !progOf(q.prereq).done) return "bloqueada";
+  }
+  return p.count>0 ? "andamento" : "disponivel";
+}
+/* Segue a cadeia de pré-requisitos; retorna o id que fecha o ciclo ou null */
+function cycleId(q){
+  const seen=new Set(); let cur=q;
+  while(cur && cur.prereq){
+    if(seen.has(cur.id)) return cur.id;
+    seen.add(cur.id);
+    cur=questById(cur.prereq);
+    if(cur && seen.has(cur.id)) return cur.id;
+  }
+  return null;
+}
+function cycleMembers(){
+  const s=new Set();
+  set().quests.forEach(q=>{ const c=cycleId(q); if(c) s.add(c); });
+  return s;
+}
+/* Órfã: sem NPC válido, pré-requisito inexistente, ou cadeia que nunca chega numa raiz */
+function orphanReason(q){
+  if(!CHARS[q.npc]) return "sem entregador (NPC inválido)";
+  if(!q.prereq) return null;
+  const seen=new Set(); let cur=q;
+  while(cur && cur.prereq){
+    if(seen.has(cur.id)) return "em ciclo de pré-requisitos";
+    seen.add(cur.id);
+    const pre=questById(cur.prereq);
+    if(!pre) return "pré-requisito inexistente";
+    cur=pre;
+  }
+  return null;
+}
+function escapeHtml(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+/* ================= Render: estatísticas e avisos ================= */
+function renderStats(){
+  const s=set();
+  const counts={disponivel:0,bloqueada:0,andamento:0,concluida:0};
+  s.quests.forEach(q=>counts[statusOf(q)]++);
+  const totalXp=s.quests.reduce((a,q)=>a+q.xp,0);
+  $("#stats").innerHTML =
+    `<div class="stat"><b>${s.quests.length}</b>quests</div>`+
+    `<div class="stat"><b>${counts.disponivel}</b>disponíveis</div>`+
+    `<div class="stat"><b>${counts.bloqueada}</b>bloqueadas</div>`+
+    `<div class="stat"><b>${counts.andamento}</b>em andamento</div>`+
+    `<div class="stat"><b>${counts.concluida}</b>concluídas</div>`+
+    `<div class="stat"><b>${totalXp}</b>XP total em recompensas</div>`;
+  const cyc=cycleMembers();
+  const orphans=s.quests.filter(q=>orphanReason(q));
+  let html="";
+  if(cyc.size) html+=`<div class="warnbox bad">⚠ <b>Ciclo na cadeia!</b> ${[...cyc].map(id=>escapeHtml((questById(id)||{}).name||id)).join(", ")} — uma quest desbloqueia a outra em círculo, então nenhuma delas nunca fica disponível. Remova um dos pré-requisitos.</div>`;
+  if(orphans.length) html+=`<div class="warnbox">⚠ <b>Quest órfã:</b> ${orphans.map(q=>escapeHtml(q.name)+" ("+orphanReason(q)+")").join(" · ")}</div>`;
+  $("#chainWarnings").innerHTML=html;
+}
+
+/* ================= Render: lista de quests ================= */
+function renderQuestList(){
+  const s=set(), fs=$("#filterStatus").value, ft=$("#filterType").value;
+  const cyc=cycleMembers();
+  const list=$("#questList"); list.innerHTML="";
+  s.quests.forEach(q=>{
+    const st=statusOf(q);
+    if(fs && st!==fs) return;
+    if(ft && q.type!==ft) return;
+    const p=progOf(q.id);
+    const div=document.createElement("div");
+    div.className="quest"+(q.id===selectedId?" sel":"")+(st==="bloqueada"?" locked":"");
+    div.dataset.id=q.id;
+    const orphan=orphanReason(q);
+    const pct=Math.min(100, Math.round(100*p.count/q.goal));
+    div.innerHTML =
+      `<span class="tag ${q.type}">${TYPES[q.type]}</span> <span class="tag st-${st}">${STATUS_LABEL[st]}</span> `+
+      `<span class="tag">${DIFF_LABEL[q.diff]}</span> `+
+      `${cyc.has(q.id)?'<span class="warn-badge">⚠ ciclo</span>':""} ${orphan?'<span class="warn-badge">⚠ órfã</span>':""}`+
+      `<div class="txt"><b>${escapeHtml(q.name)}</b><br>${escapeHtml(q.desc||"")}</div>`+
+      `<div class="meta">${CHARS[q.npc].name} · meta ${q.goal} · 🎁 ${q.xp} XP + ${q.gold} ouro${q.item?` + ${escapeHtml(q.item)}`:""}${q.unlock?` · desbloqueia ${escapeHtml(q.unlock)}`:""}${q.prereq?` · precisa de “${escapeHtml((questById(q.prereq)||{}).name||"?")}”`:""}</div>`+
+      (p.count>0||p.done?`<div class="prog"><i style="width:${p.done?100:pct}%"></i></div><div class="meta">${p.done?"concluída":p.count+" / "+q.goal}</div>`:"");
+    div.onclick=()=>{ selectedId=q.id; renderAll(); };
+    list.appendChild(div);
+  });
+  if(!list.children.length) list.innerHTML=`<p style="color:var(--mut);font-size:13px">Nenhuma quest com esses filtros.</p>`;
+}
+
+/* ================= Render: editor da quest ================= */
+function fillPrereqSelect(sel, current, selfId){
+  sel.innerHTML = `<option value="">— sem pré-requisito (quest inicial) —</option>` +
+    set().quests.filter(q=>q.id!==selfId).map(q=>`<option value="${q.id}" ${q.id===current?"selected":""}>${escapeHtml(q.name)}</option>`).join("");
+}
+function renderEditor(){
+  const q = selectedId ? questById(selectedId) : null;
+  $("#noQuestMsg").classList.toggle("hidden", !!q);
+  $("#questEditor").classList.toggle("hidden", !q);
+  if(!q) return;
+  $("#editQuestId").textContent = q.id;
+  $("#fName").value=q.name; $("#fDesc").value=q.desc||"";
+  $("#fNpc").value=q.npc; $("#fDiff").value=q.diff; $("#fType").value=q.type;
+  $("#fGoal").value=q.goal; $("#fXp").value=q.xp; $("#fGold").value=q.gold;
+  $("#fItem").value=q.item||""; $("#fUnlock").value=q.unlock||"";
+  fillPrereqSelect($("#fPrereq"), q.prereq||"", q.id);
+}
+function renderChain(){
+  const s=set();
+  const box=$("#chainList"); box.innerHTML="";
+  const roots=s.quests.filter(q=>!q.prereq);
+  if(!s.quests.length){ box.innerHTML=`<p style="color:var(--mut)">Nenhuma quest ainda.</p>`; return; }
+  s.quests.forEach(q=>{
+    const next=s.quests.filter(x=>x.prereq===q.id);
+    const row=document.createElement("div"); row.className="chainrow";
+    row.innerHTML = `<b>${escapeHtml(q.name)}</b> <span style="color:var(--mut)">(${CHARS[q.npc].name})</span> `+
+      (next.length? `<span class="arrow">→ desbloqueia</span> `+next.map(n=>`<b>${escapeHtml(n.name)}</b>`).join(", ") : `<span style="color:var(--mut)">→ não desbloqueia nenhuma quest</span>`);
+    box.appendChild(row);
+  });
+  if(!roots.length) box.insertAdjacentHTML("afterbegin", `<div class="warnbox bad">⚠ Nenhuma quest inicial: todas têm pré-requisito. Deixe ao menos uma quest sem pré-requisito.</div>`);
+}
+function renderSetSelect(){
+  const sel=$("#setSelect");
+  sel.innerHTML = Object.keys(sets).map(k=>`<option ${k===currentName?"selected":""}>${escapeHtml(k)}</option>`).join("");
+}
+function renderGallery(){
+  const g=$("#charGallery"); g.innerHTML="";
+  Object.keys(CHARS).forEach(k=>{
+    const wrap=document.createElement("div"); wrap.style.textAlign="center";
+    const c=document.createElement("canvas"); c.width=16; c.height=16;
+    c.style.cssText="width:64px;height:64px;image-rendering:pixelated;border-radius:10px;background:#241a2e;border:2px solid var(--line)";
+    drawPortrait(c, k);
+    const lab=document.createElement("div"); lab.style.cssText="font-size:13px;margin-top:4px"; lab.textContent=CHARS[k].name;
+    wrap.append(c, lab); g.appendChild(wrap);
+  });
+}
+function renderLibrary(){
+  let lib={};
+  try{ lib=JSON.parse(localStorage.getItem(LS_LIB)||"{}"); }catch(e){}
+  const ul=$("#libList"); ul.innerHTML="";
+  Object.keys(lib).forEach(name=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<b>${escapeHtml(name)}</b> — ${lib[name].quests.length} quests `;
+    const loadBtn=document.createElement("button"); loadBtn.className="ghost small"; loadBtn.textContent="Carregar";
+    loadBtn.onclick=()=>{
+      let nm=name, i=2; while(sets[nm]) nm=name+" ("+(i++)+")";
+      const copy=JSON.parse(JSON.stringify(lib[name])); copy.name=nm;
+      sets[nm]=normalizeSet(copy); currentName=nm; selectedId=sets[nm].quests[0]?sets[nm].quests[0].id:null; playQuestId=null;
+      save(); renderAll(); toast("Conjunto \""+nm+"\" carregado da biblioteca.");
+    };
+    const delBtn=document.createElement("button"); delBtn.className="ghost small danger"; delBtn.textContent="Excluir";
+    delBtn.onclick=()=>{ delete lib[name]; localStorage.setItem(LS_LIB, JSON.stringify(lib)); renderLibrary(); };
+    li.append(" ", loadBtn, " ", delBtn);
+    ul.appendChild(li);
+  });
+  if(!Object.keys(lib).length) ul.innerHTML=`<li style="color:var(--mut)">A biblioteca está vazia. Salve o conjunto atual para guardá-lo aqui.</li>`;
+}
+function renderAll(){ renderSetSelect(); renderStats(); renderQuestList(); renderEditor(); renderChain(); renderLibrary(); }
+
+/* ================= Ações do editor ================= */
+function addQuest(){
+  const s=set();
+  const q={id:newQuestId(), name:"Nova quest", desc:"Descreva o objetivo da quest...", npc:"lia", type:"coletar", goal:5, xp:50, gold:20, item:"", unlock:"", prereq:null, diff:"facil"};
+  s.quests.push(q); s.progress[q.id]={done:false,count:0};
+  selectedId=q.id; save(); renderAll(); toast("Quest "+q.id+" criada.");
+}
+function bindEditor(){
+  $("#btnAddQuest").onclick=addQuest;
+  $("#btnDupQuest").onclick=()=>{
+    const q=questById(selectedId); if(!q){ toast("Selecione uma quest para duplicar."); return; }
+    const s=set();
+    const copy=JSON.parse(JSON.stringify(q));
+    copy.id=newQuestId(); copy.name=q.name+" (cópia)";
+    s.quests.push(copy); s.progress[copy.id]={done:false,count:0};
+    selectedId=copy.id; save(); renderAll(); toast("Quest duplicada.");
+  };
+  $("#fName").oninput=e=>{ const q=questById(selectedId); q.name=e.target.value; save(); renderQuestList(); renderStats(); renderChain(); };
+  $("#fDesc").oninput=e=>{ const q=questById(selectedId); q.desc=e.target.value; save(); renderQuestList(); };
+  $("#fNpc").onchange=e=>{ const q=questById(selectedId); q.npc=e.target.value; save(); renderQuestList(); renderStats(); renderChain(); };
+  $("#fDiff").onchange=e=>{ const q=questById(selectedId); q.diff=e.target.value; save(); renderQuestList(); };
+  $("#fType").onchange=e=>{ const q=questById(selectedId); q.type=e.target.value; save(); renderQuestList(); };
+  $("#fGoal").onchange=e=>{ const q=questById(selectedId); q.goal=Math.max(1,Math.min(999,parseInt(e.target.value)||1)); e.target.value=q.goal; save(); renderQuestList(); renderStats(); };
+  $("#fXp").onchange=e=>{ const q=questById(selectedId); q.xp=Math.max(0,parseInt(e.target.value)||0); e.target.value=q.xp; save(); renderQuestList(); renderStats(); };
+  $("#fGold").onchange=e=>{ const q=questById(selectedId); q.gold=Math.max(0,parseInt(e.target.value)||0); e.target.value=q.gold; save(); renderQuestList(); };
+  $("#fItem").oninput=e=>{ const q=questById(selectedId); q.item=e.target.value; save(); renderQuestList(); };
+  $("#fUnlock").oninput=e=>{ const q=questById(selectedId); q.unlock=e.target.value; save(); renderQuestList(); };
+  $("#fPrereq").onchange=e=>{ const q=questById(selectedId); q.prereq=e.target.value||null; save(); renderAll(); };
+  $("#btnDelQuest").onclick=()=>{
+    const s=set(); const q=questById(selectedId); if(!q) return;
+    if(s.quests.length<=1){ toast("O conjunto precisa de ao menos 1 quest."); return; }
+    s.quests=s.quests.filter(x=>x.id!==q.id);
+    s.quests.forEach(x=>{ if(x.prereq===q.id) x.prereq=null; });
+    delete s.progress[q.id];
+    if(playQuestId===q.id) playQuestId=null;
+    selectedId=s.quests[0]?s.quests[0].id:null;
+    save(); renderAll(); toast("Quest \""+q.name+"\" excluída.");
+  };
+  $("#filterStatus").onchange=renderQuestList;
+  $("#filterType").onchange=renderQuestList;
+  $("#setSelect").onchange=e=>{ currentName=e.target.value; selectedId=set().quests[0]?set().quests[0].id:null; playQuestId=null; save(); renderAll(); };
+  $("#btnNewSet").onclick=()=>{
+    const name=prompt("Nome do novo conjunto:", "Novo conjunto");
+    if(!name) return;
+    if(sets[name]){ toast("Já existe um conjunto com esse nome."); return; }
+    const s={app:"questforge", version:"1.0.0", name, counter:2, progress:{}, totals:{xp:0,gold:0,items:[]},
+      quests:[{id:"q1", name:"Nova quest", desc:"Descreva o objetivo da quest...", npc:"lia", type:"coletar", goal:5, xp:50, gold:20, item:"", unlock:"", prereq:null, diff:"facil"}]};
+    s.progress={q1:{done:false,count:0}};
+    sets[name]=s; currentName=name; selectedId="q1"; playQuestId=null; save(); renderAll();
+  };
+  $("#btnDupSet").onclick=()=>{
+    const copy=JSON.parse(JSON.stringify(set()));
+    let name=set().name+" (cópia)", i=2;
+    while(sets[name]) name=set().name+" (cópia "+(i++)+")";
+    copy.name=name; sets[name]=copy; currentName=name; selectedId=copy.quests[0].id; playQuestId=null; save(); renderAll();
+    toast("Conjunto duplicado.");
+  };
+  $("#btnDelSet").onclick=()=>{
+    if(Object.keys(sets).length<=1){ toast("Precisa existir ao menos 1 conjunto."); return; }
+    if(!confirm("Excluir o conjunto \""+currentName+"\"?")) return;
+    delete sets[currentName]; currentName=Object.keys(sets)[0]; selectedId=set().quests[0].id; playQuestId=null; save(); renderAll();
+  };
+  $("#btnSaveLib").onclick=()=>{
+    const name=$("#libName").value.trim();
+    if(!name){ toast("Digite um nome para salvar na biblioteca."); return; }
+    let lib={};
+    try{ lib=JSON.parse(localStorage.getItem(LS_LIB)||"{}"); }catch(e){}
+    lib[name]=JSON.parse(JSON.stringify(set()));
+    localStorage.setItem(LS_LIB, JSON.stringify(lib));
+    renderLibrary(); toast("Conjunto \""+name+"\" salvo na biblioteca.");
+  };
+}
+
+/* ================= Exportar / importar ================= */
+function downloadBlob(blob, name){ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+function validateSet(obj){
+  if(!obj || typeof obj!=="object") return "O arquivo não é um JSON de conjunto válido.";
+  if(obj.app && obj.app!=="questforge") return "Esse JSON não é do QuestForge.";
+  if(!Array.isArray(obj.quests) || !obj.quests.length) return "O conjunto precisa de ao menos 1 quest.";
+  const ids=new Set();
+  for(const q of obj.quests){
+    if(!q.id || ids.has(q.id)) return "Quest inválida ou com id repetido: "+JSON.stringify(q).slice(0,80);
+    ids.add(q.id);
+    if(!q.name) return "Toda quest precisa de um nome.";
+    if(!TYPES[q.type]) return "Tipo de objetivo inválido na quest \""+q.name+"\".";
+    if(!CHARS[q.npc]) q.npc="lia";
+    if(!DIFF_LABEL[q.diff]) q.diff="facil";
+    q.goal=Math.max(1, Math.min(999, parseInt(q.goal)||1));
+    q.xp=Math.max(0, parseInt(q.xp)||0);
+    q.gold=Math.max(0, parseInt(q.gold)||0);
+    if(q.prereq && !ids.has(q.prereq) && !obj.quests.some(x=>x.id===q.prereq)) return "Pré-requisito inexistente na quest \""+q.name+"\".";
+    if(q.prereq===q.id) return "A quest \""+q.name+"\" não pode depender dela mesma.";
+  }
+  obj.app="questforge"; obj.version="1.0.0";
+  if(!obj.name) obj.name="Conjunto importado";
+  if(!obj.counter) obj.counter=obj.quests.length+1;
+  return null;
+}
+function importSetObject(obj){
+  const err=validateSet(obj);
+  if(err) return {ok:false, error:err};
+  const s=normalizeSet(JSON.parse(JSON.stringify(obj)));
+  let name=s.name, i=2; while(sets[name]) name=s.name+" ("+(i++)+")";
+  s.name=name; sets[name]=s; currentName=name;
+  selectedId=s.quests[0].id; playQuestId=null;
+  save(); renderAll();
+  return {ok:true, name};
+}
+function bindExport(){
+  $("#btnExportJson").onclick=()=>{
+    const s=set();
+    downloadBlob(new Blob([JSON.stringify(s,null,2)],{type:"application/json"}), s.name.replace(/[^\w-]+/g,"-")+".questforge.json");
+    toast("JSON exportado.");
+  };
+  $("#btnImportJson").onclick=()=>$("#fileImport").click();
+  $("#fileImport").onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      let obj; try{ obj=JSON.parse(r.result); }catch(err){ toast("JSON inválido — não consegui ler o arquivo."); e.target.value=""; return; }
+      const res=importSetObject(obj);
+      if(!res.ok){ toast(res.error); e.target.value=""; return; }
+      toast("Conjunto \""+res.name+"\" importado.");
+      e.target.value="";
+    };
+    r.readAsText(f);
+  };
+}
+
+/* ================= Modo Jogar / Simulação ================= */
+function showPlay(){
+  $("#editorView").classList.add("hidden");
+  $("#playView").style.display="block";
+  $("#btnPlayTop").classList.add("hidden");
+  $("#btnEditorTop").classList.remove("hidden");
+  renderPlay();
+}
+function showEditor(){
+  $("#playView").style.display="none";
+  $("#editorView").classList.remove("hidden");
+  $("#btnPlayTop").classList.remove("hidden");
+  $("#btnEditorTop").classList.add("hidden");
+  renderAll();
+}
+function renderPlay(){
+  const s=set();
+  const counts={disponivel:0,bloqueada:0,andamento:0,concluida:0};
+  s.quests.forEach(q=>counts[statusOf(q)]++);
+  $("#playStats").innerHTML =
+    `<div class="stat"><b>${counts.concluida}/${s.quests.length}</b>quests concluídas</div>`+
+    `<div class="stat"><b>${s.totals.xp}</b>XP ganho</div>`+
+    `<div class="stat"><b>${s.totals.gold}</b>ouro ganho</div>`+
+    `<div class="stat"><b>${s.totals.items.length}</b>itens ganhos</div>`;
+  const list=$("#playList"); list.innerHTML="";
+  s.quests.forEach(q=>{
+    const st=statusOf(q), p=progOf(q.id);
+    const div=document.createElement("div");
+    div.className="playquest"+(q.id===playQuestId?" sel":"")+(st==="bloqueada"?" locked":"");
+    div.dataset.id=q.id;
+    div.innerHTML = `<span class="tag ${q.type}">${TYPES[q.type]}</span> <span class="tag st-${st}">${STATUS_LABEL[st]}</span><br>`+
+      `<b>${escapeHtml(q.name)}</b><br><span style="font-size:12px;color:var(--mut)">${CHARS[q.npc].name} · meta ${q.goal} · ${p.count}/${q.goal}${p.done?" · concluída":""}</span>`;
+    div.onclick=()=>{
+      if(st==="bloqueada"){ toast("Quest bloqueada — conclua \""+((questById(q.prereq)||{}).name||"?")+"\" primeiro."); return; }
+      playQuestId=q.id; renderPlay();
+    };
+    list.appendChild(div);
+  });
+  const panel=$("#playPanel");
+  const q=playQuestId?questById(playQuestId):null;
+  if(!q){
+    panel.innerHTML=`<p style="color:var(--mut)">Escolha uma quest disponível na lista ao lado para simular o progresso dela.<br><br>Quests bloqueadas só liberam quando o pré-requisito é concluído.</p>`;
+    return;
+  }
+  const st=statusOf(q), p=progOf(q.id);
+  const pct=Math.min(100, Math.round(100*p.count/q.goal));
+  const rewardBits=[q.xp+" XP", q.gold+" ouro"];
+  if(q.item) rewardBits.push("item: "+q.item);
+  if(q.unlock) rewardBits.push("desbloqueia: "+q.unlock);
+  let html =
+    `<div class="who"><canvas id="playPortrait" width="16" height="16"></canvas><div><div class="name">${escapeHtml(q.name)}</div><div class="expr">${CHARS[q.npc].name} · ${TYPES[q.type]} · ${DIFF_LABEL[q.diff]}</div></div></div>`+
+    `<p style="font-size:15px;line-height:1.5">${escapeHtml(q.desc||"")}</p>`+
+    `<p style="font-size:14px">🎁 Recompensa: <b>${escapeHtml(rewardBits.join(" + "))}</b></p>`+
+    `<div style="font-size:14px">Progresso: <b id="playCount">${p.count} / ${q.goal}</b></div>`+
+    `<div class="bigbar" id="playBar" title="Clique para avançar +1"><i id="playBarFill" style="width:${p.done?100:pct}%"></i></div>`;
+  if(p.done){
+    html+=`<div class="rewardbox"><div class="big">✅ Quest concluída!</div><p style="margin:6px 0 0">Você recebeu <b>${q.xp} XP</b> e <b>${q.gold} ouro</b>${q.item?` e o item <b>${escapeHtml(q.item)}</b>`:""}${q.unlock?` e desbloqueou <b>${escapeHtml(q.unlock)}</b>`:""}.</p></div>`;
+  } else if(p.count>=q.goal){
+    html+=`<button id="btnComplete" style="font-size:16px;padding:12px 20px">🏆 Completar quest e receber recompensa</button>`;
+  } else {
+    html+=`<button id="btnPlus1" style="font-size:16px;padding:12px 20px">＋1 progresso</button> <span style="font-size:13px;color:var(--mut)">ou clique na barra de progresso</span>`;
+  }
+  panel.innerHTML=html;
+  drawPortrait($("#playPortrait"), q.npc);
+  const advance=()=>{
+    const pp=progOf(q.id);
+    if(pp.done || pp.count>=q.goal) return;
+    pp.count=Math.min(q.goal, pp.count+1);
+    save(); renderPlay();
+  };
+  const b1=$("#btnPlus1"); if(b1) b1.onclick=advance;
+  const bar=$("#playBar"); if(bar) bar.onclick=advance;
+  const bc=$("#btnComplete");
+  if(bc) bc.onclick=()=>{
+    const pp=progOf(q.id);
+    pp.done=true; pp.count=q.goal;
+    s.totals.xp+=q.xp; s.totals.gold+=q.gold;
+    if(q.item) s.totals.items.push(q.item);
+    save(); renderPlay(); renderStats();
+    toast("Quest concluída! +"+q.xp+" XP, +"+q.gold+" ouro.");
+  };
+}
+function bindPlay(){
+  $("#btnPlayTop").onclick=showPlay;
+  $("#btnEditorTop").onclick=showEditor;
+  $("#btnBackEditor").onclick=showEditor;
+  $("#btnResetPlay").onclick=()=>{
+    const s=set();
+    s.quests.forEach(q=>{ s.progress[q.id]={done:false,count:0}; });
+    s.totals={xp:0,gold:0,items:[]};
+    playQuestId=null; save(); renderPlay(); toast("Progresso reiniciado.");
+  };
+}
+
+/* ================= API de teste (window.QF) ================= */
+window.QF = {
+  getState(){ const s=set(); return { name:s.name, questCount:s.quests.length,
+    quests:s.quests.map(q=>({id:q.id,name:q.name,type:q.type,status:statusOf(q),count:progOf(q.id).count,done:progOf(q.id).done,prereq:q.prereq})),
+    totals:JSON.parse(JSON.stringify(s.totals)), cycle:[...cycleMembers()], orphans:s.quests.filter(q=>orphanReason(q)).map(q=>q.id) }; },
+  exportJSON(){ return JSON.parse(JSON.stringify(set())); },
+  importJSON(input){ let obj=input; if(typeof input==="string"){ try{ obj=JSON.parse(input); }catch(e){ return {ok:false, error:"JSON inválido — não consegui ler o texto."}; } }
+    const res=importSetObject(obj); return res; },
+  addQuest, selectQuest(id){ selectedId=id; renderAll(); },
+  setPrereq(id, prereq){ const q=questById(id); if(q){ q.prereq=prereq||null; save(); renderAll(); } },
+  setField(id, field, value){ const q=questById(id); if(q){ q[field]=value; save(); renderAll(); } },
+  selectPlay(id){ playQuestId=id; renderPlay(); },
+  advance(id){ const q=questById(id); if(!q) return; const p=progOf(id); if(!p.done && p.count<q.goal){ p.count=Math.min(q.goal,p.count+1); save(); renderPlay(); } },
+  complete(id){ const q=questById(id); if(!q) return; const p=progOf(id); if(p.count>=q.goal && !p.done){ p.done=true; const s=set(); s.totals.xp+=q.xp; s.totals.gold+=q.gold; if(q.item) s.totals.items.push(q.item); save(); renderPlay(); } },
+  resetPlay(){ const s=set(); s.quests.forEach(q=>{ s.progress[q.id]={done:false,count:0}; }); s.totals={xp:0,gold:0,items:[]}; playQuestId=null; save(); renderPlay(); }
+};
+
+/* ================= Init ================= */
+function init(){
+  load();
+  selectedId=set().quests[0]?set().quests[0].id:null;
+  $("#fNpc").innerHTML = Object.keys(CHARS).map(k=>`<option value="${k}">${CHARS[k].name}</option>`).join("");
+  drawMascot();
+  renderGallery();
+  renderAll();
+  bindEditor(); bindExport(); bindPlay();
+}
+init();
+</script>
+</body>
+</html>
